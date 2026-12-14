@@ -1,0 +1,147 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sentence Adventure</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(ellipse at 50% 110%,#ffbd93 0%,#c76ed7 22%,#6845ca 42%,#293389 66%,#0c133f 100%);color:white;font:bold 18px 'Arial Rounded MT Bold',system-ui;text-align:center;overflow:hidden;height:100dvh}
+#sky,#stars,#land{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#stars i{position:absolute;background:white;border-radius:50%;box-shadow:0 0 6px #acecff}
+#stars b{position:absolute;color:#fff4bf;animation:shine 3s infinite alternate}
+@keyframes shine{to{opacity:.25;transform:scale(.6)}}
+#planet{position:absolute;width:34vmin;right:4%;top:14%;transform:rotate(-24deg)}
+#astro{position:absolute;left:5%;width:30vmin;top:34%;animation:float 5s ease-in-out infinite alternate}
+@keyframes float{from{transform:translateY(-6%) rotate(-14deg)}to{transform:translateY(6%) rotate(-5deg)}}
+header,main{position:relative;display:flex;align-items:center;justify-content:center;gap:12px}
+header{height:calc(48px + 4dvh);padding:0 3vw;justify-content:space-between}
+nav,.row{display:flex;align-items:center;justify-content:center;gap:12px}
+main{height:calc(96dvh - 48px);flex-direction:column;padding-bottom:6dvh}
+button{cursor:pointer;font:inherit;color:white;background:linear-gradient(#5964ca,#363c98);border:2px solid #989ffd;border-radius:18px;min-height:48px;min-width:48px;box-shadow:0 5px #171959, inset 0 2px #ffffff40;padding:0 16px;touch-action:manipulation}
+button:hover{filter:brightness(1.12)}button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.55;cursor:default}
+nav button{padding:0;border-radius:50%;display:grid;place-items:center;background:#202763bd;border-color:#7884db}
+svg{display:block}
+.pill{background:#16194faa;border-radius:30px;border:2px solid #737bd2;padding:8px 16px;font-size:16px}
+.gold{color:#ffdc54;font-size:22px}
+h1{font:1000 min(10vw,13dvh)/.91 'Arial Black',system-ui;letter-spacing:-.055em;text-transform:uppercase;margin:1vh 0 4vh;transform:rotate(-4deg);-webkit-text-stroke:.085em #1b174e;paint-order:stroke fill;text-shadow:0 .065em #999eef,0 .11em #20134b,0 .15em .18em #170d54}
+h1 span{display:block;color:#ffde50;font-size:.94em;text-shadow:0 .065em #f28130,0 .11em #20134b,0 .15em .18em #170d54}
+.big{width:min(290px,71vw);height:clamp(48px,8vh,74px);font-size:clamp(20px,3.4vh,29px);font-weight:900;border-radius:40px;margin:4px}
+.go{color:#482610;background:linear-gradient(#fff375,#ffb421);border:3px solid #fff597;box-shadow:0 5px #e07b17,0 8px #291453,inset 0 3px #fff9}
+h2,p{margin:0}h2{font-size:clamp(21px,4vh,38px)}
+.panel{background:linear-gradient(150deg,#343c92f7,#171750fa);border:3px solid #9095f5;border-radius:32px;box-shadow:0 9px #18144388,0 16px 50px #16134d77;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;width:min(94vw,850px);height:min(100%,690px);padding:1.5vh 1vw;gap:4px}
+.scene{font-size:min(10dvh,15vw);line-height:1.2;background:radial-gradient(#fff,#bbdfff);border:4px solid white;padding:4px 7%;border-radius:22px}
+.tray{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:97%;min-height:66px;border-radius:19px;padding:6px}
+#ans{background:#121447aa;border:2px dashed #858ee1}
+.tile{font-size:clamp(17px,2.6vw,26px);background:#fffefa;border-color:white;color:#25255b;box-shadow:0 4px #a0afea;padding:0 clamp(9px,1.6vw,21px);border-radius:14px}
+#ans .tile{background:#aef4ff;border-color:#d9fbff;box-shadow:0 4px #64a5ed}
+#msg{font-size:clamp(15px,2.4vh,21px);color:#ffe889;min-height:1.3em}
+#ghost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%) rotate(-5deg)}
+dialog{color:white;background:#242565;border:3px solid #999dfe;border-radius:25px;padding:24px;max-width:92vw}dialog::backdrop{background:#08092abb}dialog p{margin:16px auto;max-width:340px}
+@media(max-aspect-ratio:1/1){#astro{top:13%;width:29vw}#planet{top:15%}h1{font-size:11.5vw;margin-top:9vh}main{padding:0 0 3vh}.panel{padding:1vh 1vw}.row,nav{gap:6px}.tray{gap:6px}.pill{padding:6px 10px;font-size:14px}button{padding:0 10px}header{gap:4px}.tile{padding:0 9px}}
+@media(max-width:540px){.tray{min-height:112px}.scene{font-size:8vh}.panel{border-radius:22px}.tile{font-size:17px}#msg{font-size:14px}.pill{font-size:13px}header{padding:0 2vw}}
+@media(max-height:610px){header{height:54px}main{height:calc(100dvh - 54px);padding:0 0 8px;gap:5px}.panel{padding:3px;width:98vw;gap:1px}.scene{font-size:30px;padding:0 7px;border:0;position:absolute;left:3vw;top:7px}.tray{min-height:54px;padding:2px}.tile{font-size:17px}h1{margin:0 0 2vh}.big{font-size:19px}.panel h2{font-size:18px}.panel .row button{font-size:16px}#msg{font-size:14px}}
+@media(max-height:610px) and (max-width:540px){.scene{position:static}.tile{font-size:15px;padding:0 5px}.tray{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<div id=sky aria-hidden=true><div id=stars></div>
+<svg id=planet viewBox="0 0 300 200"><defs><linearGradient id=p x2=".3" y2="1"><stop stop-color="#fff1a3"/><stop offset=".35" stop-color="#ffa453"/><stop offset=".7" stop-color="#fc6383"/><stop offset="1" stop-color="#923380"/></linearGradient><clipPath id=c><circle cx="150" cy="100" r="88"/></clipPath></defs>
+<ellipse cx="150" cy="100" rx="141" ry="23" stroke="#ffc17c" stroke-width="13" fill="none"/><circle cx="150" cy="100" r="88" fill="url(#p)"/><g clip-path="url(#c)" fill="none" stroke="#ffdb8a" opacity=".45"><path d="M50 38 Q130 69 250 39 M30 51 Q140 90 250 62 M60 145 Q150 166 240 140" stroke-width="9"/><path d="M60 78Q140 106 250 85" stroke-width="18"/></g><path d="M9 100a141 23 0 0 0 282 0" fill="none" stroke="#ffda87" stroke-width="14"/><path d="M2 100a148 31 0 0 0 296 0" stroke="#fff3b2" fill="none" stroke-width="3"/></svg>
+<svg id=land viewBox="0 0 1440 850" preserveAspectRatio="none"><defs><linearGradient id=l x2="0" y2="1"><stop stop-color="#aea6fa"/><stop offset=".25" stop-color="#6865c9"/><stop offset="1" stop-color="#302576"/></linearGradient></defs>
+<path d="M0 280L340 110L16 283M920 260L1170 122 929 260M1005 562L1430 360 1017 562" fill="#9cefff" opacity=".35"/>
+<path fill="#6543b5" d="M0 524L84 601 144 566 239 657 323 624 483 726 938 743 1100 640 1172 674 1320 550 1440 610V850H0"/>
+<path d="M0 770Q720 616 1440 770V850H0" fill="url(#l)" stroke="#fbcffe" stroke-width="6"/>
+<g fill="#38318c" stroke="#9380df" stroke-width="6"><ellipse cx="384" cy="759" rx="84" ry="14"/><ellipse cx="877" cy="731" rx="46" ry="6"/><ellipse cx="1098" cy="808" rx="127" ry="25"/><ellipse cx="569" cy="837" rx="50" ry="10"/></g>
+<path fill="#191951" d="M0 584L80 616 132 724 223 744 314 850H0M1440 575L1350 659 1322 763 1230 781 1180 850H1440"/>
+<path fill="#463895" d="M0 584L80 616 132 724 50 652M132 724L223 744 314 850 198 779M1440 575L1350 659 1322 763 1387 676M1322 763L1230 781 1180 850 1257 802"/>
+<g fill="#57ceff" stroke="#9efaff" stroke-width="4"><path d="M94 788L59 723 70 693 95 713 110 787M111 780L116 728 141 715 141 743ZM1341 799L1354 708 1389 677 1394 724Z"/></g></svg>
+<svg id=astro viewBox="0 0 240 300">
+<defs><linearGradient id=v x2=".5" y2="1"><stop stop-color="#4edaff"/><stop offset=".45" stop-color="#264093"/><stop offset="1" stop-color="#141747"/></linearGradient></defs>
+<g stroke="#171850" stroke-width="6" fill="#e4eeff" stroke-linecap="round">
+<path d="M95 196L70 247M126 203L151 248M71 150Q49 160 27 202M155 149Q190 140 204 99" fill="none" stroke-width="43"/><path d="M95 196L70 247M126 203L151 248M71 150Q49 160 27 202M155 149Q190 140 204 99" fill="none" stroke="#cad9ff" stroke-width="32"/>
+<rect x="62" y="125" width="99" height="99" rx="32"/><rect x="82" y="159" width="57" height="39" rx="9" fill="#586eba"/>
+<path d="M98 173h25" stroke="#5effee"/><path d="M100 185h5" stroke="#ffc456"/>
+<path d="M132 27L148 5"/><circle cx="148" cy="8" r="7" fill="#ffb734"/>
+<rect x="37" y="23" width="148" height="128" rx="60" fill="white"/><rect x="54" y="46" width="119" height="87" rx="41" fill="url(#v)"/>
+<rect x="29" y="74" width="22" height="43" rx="10" fill="#ffad32"/>
+<path d="M76 75q6-12 23-13" stroke="white" fill="none"/>
+<path d="M104 89v8m38-8v8m-27 9q8 9 16 0" stroke="#98ffff" fill="none"/>
+<g fill="#ffae36"><rect x="43" y="236" width="53" height="34" rx="14" transform="rotate(22 70 250)"/><rect x="132" y="238" width="52" height="33" rx="14" transform="rotate(-22 152 250)"/><circle cx="26" cy="203" r="19"/><path d="M189 109q-24-30-11-32l12 8q-2-31 8-29l5 15q7-26 14-14l-1 18q19-14 17 2l-11 25q-11 15-33 7Z"/></g></g></svg></div>
+<header></header><main></main><dialog></dialog><script>const qs=[
+["👧📖","She reads a book","Who is reading?","reads"],
+["🐶⚽","The dog kicks a ball","Start with the animal.","kicks"],
+["👦🍎","He eats an apple","Who is eating?","eats"],
+["👩🥛","Mum drinks some milk","Who has the milk?","drinks"],
+["🐱🛏️","The cat sleeps on a bed","Which animal is sleeping?","sleeps"],
+["👨🍰","Dad makes a cake","Who is baking?","makes"],
+["🐰🥕","The rabbit eats a carrot","Start with the animal.","eats"],
+["👧🎹","She plays the piano","Who is playing?","plays"],
+["👦🚲","He rides a bike","Who is riding?","rides"],
+["👩🌷","Mum waters the flowers","Who has the flowers?","waters"]
+]
+</script><script>const $=s=>document.querySelector(s), main=$('main'), head=$('header'), dlg=$('dialog')
+for(let i=0;i<185;i++){
+ let el=document.createElement(i%11?'i':'b'),n=Math.random()*3+1
+ el.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*92+'%;width:'+n+'px;height:'+n+'px;animation-delay:-'+n+'s;font-size:'+n*6+'px'
+ if(!(i%11))el.textContent='✦'
+ $('#stars').append(el)
+}
+let best=0,fail=0,sound=true,practice,num,words,bank,ans,score,miss,locked,hints,review,deck,round,ctx
+try{[best,fail]=JSON.parse(localStorage.orbitScores||'[0,0]')}catch{}
+const paths={Home:'M3 11L12 3 21 11V21H15V14H9V21H3Z',Pause:'M8 5V19M16 5V19',Listen:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19',Muted:'M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15',Help:'M8 8C8 2 18 3 16 9Q16 10 12 13V14M12 19V19.2',Back:'M15 5L8 12L15 19'}
+const btn=(label,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+label+'</button>'
+const icon=(name,fn)=>'<button title="'+name+'" aria-label="'+name+'" onclick="'+fn+'"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg></button>'
+function speak(t){if(!sound||!window.speechSynthesis)return;stopVoice();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.82;speechSynthesis.speak(u)}
+function stopVoice(){window.speechSynthesis?.cancel()}
+function chime(){try{if(!sound)return;ctx??=new AudioContext();ctx.resume();[523,659,784].forEach((f,i)=>{let a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.09;a.frequency.value=f;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+.26);a.connect(g).connect(ctx.destination);a.start(t);a.stop(t+.27)})}catch{}}
+function bar(active=false){
+ head.innerHTML='<nav>'+(active?icon('Home','home()')+icon('Back','back()'):'<div class=pill><span class=gold>★</span> Best &nbsp;'+best+'%</div>')+'</nav>'+(active?'<div class=pill>'+(review?'Review':practice?'Practice':'Play')+' · '+(num+1)+' / '+deck.length+'</div>':'')+'<nav>'+icon(sound?'Listen':'Muted','audioClick()')+icon(active?'Pause':'Help',active?'pauseGame()':'help()')+'</nav>'
+}
+function audioClick(){sound=!sound;stopVoice();bar(!!round);if(sound)speak(round?'Put the words in order.':'Sentence Adventure')}
+function popup(title,txt,actions){dlg.innerHTML='<h2>'+title+'</h2><p>'+txt+'</p><div class=row>'+actions+'</div>';dlg.showModal()}
+function help(){popup('How to play','Tap or drag the words into a sentence. Tap a word to take it back. Check your answer, then try the next picture. Practice gives you hints and keeps your best score safe.',btn('Got it','dlg.close()','go'))}
+function pauseGame(){stopVoice();popup('Paused','Ready to keep going?',btn('Restart','start(practice)')+btn('Resume','dlg.close()','go'))}
+function back(){if(!ans.length||locked)return pauseGame();move(ans.at(-1),false)}
+function home(){round=false;stopVoice();dlg.close();bar();main.innerHTML='<h1>Sentence<span>Adventure</span></h1>'+btn('▶ &nbsp; Play','start(false)','big go')+btn('Practice','start(true)','big')}
+function start(p,wrong=false){dlg.close();round=true;practice=p;review=wrong;num=score=0;deck=wrong?[...miss]:qs.map((_,i)=>i);miss=[];question();speak('Put the words in order.')}
+function question(){
+ stopVoice();bar(true);locked=false;firstTry=true;hints=0;ans=[]
+ words=qs[deck[num]][1].split(' ');bank=words.map((_,i)=>i)
+ for(let i=bank.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[bank[i],bank[j]]=[bank[j],bank[i]]}
+ if(bank.every((v,i)=>v===i))bank.reverse()
+ main.innerHTML='<section class=panel><h2>Put the words in order</h2><div class=scene>'+qs[deck[num]][0]+'</div><div class=tray id=ans></div><div id=bank class=tray></div><div id=msg aria-live=polite></div><div class=row id=actions></div></section>';render();actions()
+}
+function actions(){ $('#actions').innerHTML=btn('Reset','reset()')+(practice?btn('Hint','hint()'):'')+btn('Check','check()','go');$('#actions').lastChild.disabled=ans.length!==words.length}
+function render(){
+ for(let [id,list] of [['#ans',ans],['#bank',bank]])$(id).innerHTML=list.map(i=>'<button class=tile data-i="'+i+'">'+words[i]+'</button>').join('')+(id==='#ans'?(ans.length===0?'Tap or drag words here':ans.length===words.length?' .':''):'')
+ if(!locked&&$('#actions').lastChild)$('#actions').lastChild.disabled=ans.length!==words.length
+}
+function reset(){bank.push(...ans);ans=[];render();$('#msg').textContent=''}
+function move(i,to,pos){if(locked)return;bank=bank.filter(x=>x!==i);ans=ans.filter(x=>x!==i);let arr=to?ans:bank;arr.splice(pos??arr.length,0,i);render();$('#msg').textContent=''}
+let firstTry=true
+let drag
+main.onpointerdown=e=>{if(!e.target.matches('.tile')||locked)return;drag={el:e.target,x:e.clientX,y:e.clientY,i:+e.target.dataset.i};e.target.setPointerCapture(e.pointerId)}
+main.onpointermove=e=>{if(!drag)return;let d=drag;if(!d.g&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>7){d.g=d.el.cloneNode(true);d.g.id='ghost';document.body.append(d.g);d.el.style.opacity='.45'}if(d.g){d.g.style.left=e.clientX+'px';d.g.style.top=e.clientY+'px'}}
+main.onpointercancel=()=>{if(drag){drag.g?.remove();drag.el.style.opacity='';drag=null}}
+main.onpointerup=e=>{if(!drag)return;let {i,g}=drag;main.onpointercancel();if(!g)return move(i,!ans.includes(i));let dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tray');if(!dest)return;let pos=[...dest.children].filter(t=>{let r=t.getBoundingClientRect();return +t.dataset.i!==i&&(e.clientY>r.bottom||e.clientY>=r.top&&e.clientX>r.left+r.width/2)}).length;move(i,dest.id==='ans',pos)}
+main.onclick=e=>{if(e.detail===0&&e.target.matches('.tile')){let i=+e.target.dataset.i;move(i,!ans.includes(i))}}
+function hint(){let q=qs[deck[num]],s=[q[2],'Start with “'+words[0]+'”. Find the action “'+q[3]+'”.','Find what comes after the action.'][Math.min(hints++,2)];$('#msg').textContent=s;speak(s)}
+function check(){
+ if(locked||ans.length!==words.length)return
+ let q=qs[deck[num]],ok=ans.every((v,i)=>v===i)
+ if(!ok){
+  if(firstTry&&!practice) miss.push(deck[num])
+  firstTry=false
+  reset()
+  const message='Try again! '+q[2]
+  $('#msg').textContent=message
+  speak(message)
+  return
+ }
+ locked=true;if(firstTry)score++;chime()
+ $('#msg').textContent=ok?'Great work! '+q[1]+'.':'Let’s read it together. '+q[1]+'.'
+ speak(q[1]);$('#actions').innerHTML=btn('Listen','speak(qs[deck[num]][1])')+btn(num===deck.length-1?'Finish':'Next','advance()','go')
+}
+function advance(){if(++num<deck.length)return question();round=false;stopVoice();let pct=score*10,n=[50,70,90].filter(v=>pct>=v).length
+ if(!practice){best=Math.max(best,pct);fail=n?0:fail+1;try{localStorage.orbitScores=JSON.stringify([best,fail])}catch{}}
+ bar();chime()
+ main.innerHTML='<section class=panel><h2>'+(practice?'Practice complete!':'Mission complete!')+'</h2>'+(practice?'<div class=scene>🚀</div><p>You built '+deck.length+' sentences!</p>':'<div style="font-size:8vmin;color:#ffda43">'+'★'.repeat(n)+'☆'.repeat(3-n)+'</div><h2>'+pct+'% · '+score+' / 10</h2>')+(!practice&&fail>=3?'<p>Try Practice for step-by-step hints.</p>':'')+(miss.length?btn('Review mistakes','start(true,true)'):'')+btn(practice?'Play':'Try again','start(false)','go')+btn('Home','home()')+'</section>'
+ if(!practice&&fail>=3)popup('Let’s practise!','Get hints and try again at your own pace.',btn('Later','dlg.close()')+btn('Practice','start(true)','go'))
+}
+home()
+</script></html>
