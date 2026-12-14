@@ -27,7 +27,26 @@ h2,p{margin:0}h2{font-size:clamp(21px,4vh,38px)}
 .panel{background:linear-gradient(150deg,#343c92f7,#171750fa);border:3px solid #9095f5;border-radius:32px;box-shadow:0 9px #18144388,0 16px 50px #16134d77;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;width:min(94vw,850px);height:min(100%,690px);padding:1.5vh 1vw;gap:4px}
 .scene{font-size:min(10dvh,15vw);line-height:1.2;background:radial-gradient(#fff,#bbdfff);border:4px solid white;padding:4px 7%;border-radius:22px}
 .tray{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:97%;min-height:66px;border-radius:19px;padding:6px}
-#ans{background:#121447aa;border:2px dashed #858ee1}
+
+#ans{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));max-width:760px;min-height:0}
+.slot{display:grid;grid-template-rows:22px 48px;gap:3px;min-width:0}
+.slot label{color:#ffdf76;font-size:17px;line-height:22px}
+.slot button{width:100%;min-width:0;padding:0 2px;font-size:clamp(14px,2.6vw,22px)}
+.empty{background:#121447aa;border:2px dashed #939df8;box-shadow:none;border-radius:14px}
+.empty[aria-pressed=true]{border-color:#ffdf76;background:#505498}
+@media(max-width:650px){
+ #ans{grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:6px}
+ .slot{grid-template-rows:18px 42px}
+ .slot label{font-size:14px;line-height:18px}
+ .slot button{min-height:42px;font-size:clamp(13px,3.9vw,18px)}
+}
+@media(max-height:540px), (max-width:650px) and (max-height:735px){
+ body:has(#ans){overflow-y:auto}
+ main:has(#ans){height:auto;min-height:calc(100dvh - 80px);padding-bottom:12px}
+ main .panel:has(#ans){height:auto;gap:10px;padding:10px 4px}
+ #bank{min-height:56px}
+}
+
 .tile{font-size:clamp(17px,2.6vw,26px);background:#fffefa;border-color:white;color:#25255b;box-shadow:0 4px #a0afea;padding:0 clamp(9px,1.6vw,21px);border-radius:14px}
 #ans .tile{background:#aef4ff;border-color:#d9fbff;box-shadow:0 4px #64a5ed}
 #msg{font-size:clamp(15px,2.4vh,21px);color:#ffe889;min-height:1.3em}
@@ -96,41 +115,99 @@ function bar(active=false){
 }
 function audioClick(){sound=!sound;stopVoice();bar(!!round);if(sound)speak(round?'Put the words in order.':'Sentence Adventure')}
 function popup(title,txt,actions){dlg.innerHTML='<h2>'+title+'</h2><p>'+txt+'</p><div class=row>'+actions+'</div>';dlg.showModal()}
-function help(){popup('How to play','Tap or drag the words into a sentence. Tap a word to take it back. Check your answer, then try the next picture. Practice gives you hints and keeps your best score safe.',btn('Got it','dlg.close()','go'))}
+function help(){popup('How to play','Tap a word to fill the next box, or drag it to a number. Tap a word to take it back. Check your answer, then try the next picture. Practice gives you hints and keeps your best score safe.',btn('Got it','dlg.close()','go'))}
 function pauseGame(){stopVoice();popup('Paused','Ready to keep going?',btn('Restart','start(practice)')+btn('Resume','dlg.close()','go'))}
-function back(){if(!ans.length||locked)return pauseGame();move(ans.at(-1),false)}
+function back(){
+ const last = ans.findLast(word => word !== null)
+ if(last === undefined || locked) return pauseGame()
+ move(last, false)
+}
 function home(){round=false;stopVoice();dlg.close();bar();main.innerHTML='<h1>Sentence<span>Adventure</span></h1>'+btn('▶ &nbsp; Play','start(false)','big go')+btn('Practice','start(true)','big')}
 function start(p,wrong=false){dlg.close();round=true;practice=p;review=wrong;num=score=0;deck=wrong?[...miss]:qs.map((_,i)=>i);miss=[];question();speak('Put the words in order.')}
+let initialBank, selectedSlot
 function question(){
  stopVoice();bar(true);locked=false;firstTry=true;hints=0;ans=[]
  words=qs[deck[num]][1].split(' ');bank=words.map((_,i)=>i)
  for(let i=bank.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[bank[i],bank[j]]=[bank[j],bank[i]]}
  if(bank.every((v,i)=>v===i))bank.reverse()
+ initialBank = bank.slice()
+ ans = words.map(() => null)
+ selectedSlot = null
  main.innerHTML='<section class=panel><h2>Put the words in order</h2><div class=question-art role=img aria-label="'+qs[deck[num]][0]+'" style="background-position:'+(deck[num]%5)*25+'% '+Math.floor(deck[num]/5)*100+'%"></div><div class=tray id=ans></div><div id=bank class=tray></div><div id=msg aria-live=polite></div><div class=row id=actions></div></section>';render();actions()
 }
-function actions(){ $('#actions').innerHTML=btn('Reset','reset()')+(practice?btn('Hint','hint()'):'')+btn('Check','check()','go');$('#actions').lastChild.disabled=ans.length!==words.length}
-function render(){
- for(let [id,list] of [['#ans',ans],['#bank',bank]])$(id).innerHTML=list.map(i=>'<button class=tile data-i="'+i+'">'+words[i]+'</button>').join('')+(id==='#ans'?(ans.length===0?'Tap or drag words here':ans.length===words.length?' .':''):'')
- if(!locked&&$('#actions').lastChild)$('#actions').lastChild.disabled=ans.length!==words.length
+function actions(){ $('#actions').innerHTML=btn('Reset','reset()')+(practice?btn('Hint','hint()'):'')+btn('Check','check()','go');$('#actions').lastChild.disabled=ans.includes(null)}
+function tile(index, position) {
+ const label = position === undefined ? words[index] : (position + 1) + '. ' + words[index]
+ return '<button class="tile" data-i="'+index+'" aria-label="'+label+'">'+words[index]+'</button>'
 }
-function reset(){bank.push(...ans);ans=[];render();$('#msg').textContent=''}
-function move(i,to,pos){if(locked)return;bank=bank.filter(x=>x!==i);ans=ans.filter(x=>x!==i);let arr=to?ans:bank;arr.splice(pos??arr.length,0,i);render();$('#msg').textContent=''}
+function render(){
+ const tray = $('#ans')
+ tray.style.setProperty('--count', words.length)
+ tray.style.setProperty('--columns', words.length > 4 ? 3 : 2)
+ tray.innerHTML = ans.map((word, pos) => {
+   const control = word === null
+     ? '<button class="empty" aria-label="Box '+(pos+1)+'" aria-pressed="'+(selectedSlot===pos)+'" onclick="selectSlot('+pos+')"></button>'
+     : tile(word, pos)
+   return '<div class="slot" data-pos="'+pos+'"><label aria-hidden="true">'+(pos+1)+'</label>'+control+'</div>'
+ }).join('')
+ $('#bank').innerHTML = bank.map(index => tile(index)).join('')
+ if(!locked && $('#actions').lastChild) $('#actions').lastChild.disabled = ans.includes(null)
+}
+function selectSlot(pos){
+ if(locked) return
+ selectedSlot = selectedSlot === pos ? null : pos
+ render()
+}
+function reset(){
+ if(locked) return
+ ans.fill(null)
+ bank = initialBank.slice()
+ selectedSlot = null
+ render()
+ $('#msg').textContent = ''
+}
+function move(index, toAnswer, pos){
+ if(locked) return
+ const from = ans.indexOf(index)
+ if(toAnswer){
+   const target = pos ?? selectedSlot ?? ans.indexOf(null)
+   if(target < 0 || target >= ans.length) return
+   if(from >= 0) ans[from] = ans[target]
+   ans[target] = index
+ } else if(from >= 0){
+   ans[from] = null
+ }
+ bank = initialBank.filter(word => !ans.includes(word))
+ selectedSlot = null
+ render()
+ $('#msg').textContent = ''
+}
 let firstTry=true
 let drag
 main.onpointerdown=e=>{if(!e.target.matches('.tile')||locked)return;drag={el:e.target,x:e.clientX,y:e.clientY,i:+e.target.dataset.i};e.target.setPointerCapture(e.pointerId)}
 main.onpointermove=e=>{if(!drag)return;let d=drag;if(!d.g&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>7){d.g=d.el.cloneNode(true);d.g.id='ghost';document.body.append(d.g);d.el.style.opacity='.45'}if(d.g){d.g.style.left=e.clientX+'px';d.g.style.top=e.clientY+'px'}}
 main.onpointercancel=()=>{if(drag){drag.g?.remove();drag.el.style.opacity='';drag=null}}
-main.onpointerup=e=>{if(!drag)return;let {i,g}=drag;main.onpointercancel();if(!g)return move(i,!ans.includes(i));let dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tray');if(!dest)return;let pos=[...dest.children].filter(t=>{let r=t.getBoundingClientRect();return +t.dataset.i!==i&&(e.clientY>r.bottom||e.clientY>=r.top&&e.clientX>r.left+r.width/2)}).length;move(i,dest.id==='ans',pos)}
+main.onpointerup = event => {
+ if(!drag) return
+ const {i, g} = drag
+ main.onpointercancel()
+ if(!g) return move(i, !ans.includes(i))
+ const hit = document.elementFromPoint(event.clientX, event.clientY)
+ const tray = hit?.closest('.tray')
+ if(!tray) return
+ const slot = hit.closest('.slot')
+ move(i, tray.id === 'ans', slot ? Number(slot.dataset.pos) : undefined)
+}
 main.onclick=e=>{if(e.detail===0&&e.target.matches('.tile')){let i=+e.target.dataset.i;move(i,!ans.includes(i))}}
 function hint(){let q=qs[deck[num]],s=[q[2],'Start with “'+words[0]+'”. Find the action “'+q[3]+'”.','Find what comes after the action.'][Math.min(hints++,2)];$('#msg').textContent=s;speak(s)}
 function check(){
- if(locked||ans.length!==words.length)return
+ if(locked||ans.includes(null))return
  let q=qs[deck[num]],ok=ans.every((v,i)=>v===i)
  if(!ok){
   if(firstTry&&!practice) miss.push(deck[num])
   firstTry=false
   reset()
-  const message='Try again! '+q[2]
+  const message='Check the order. Try again! '+q[2]
   $('#msg').textContent=message
   speak(message)
   return
