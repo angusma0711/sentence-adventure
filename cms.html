@@ -25,8 +25,8 @@ iframe{width:100%;height:540px;border:0;border-radius:15px;display:block;margin-
 @media(max-width:1050px){.workspace{grid-template-columns:1fr 1fr}aside{grid-column:1/-1;padding:12px}#list{display:flex;overflow:auto;margin:0;gap:5px}#list button{max-width:155px;flex-shrink:0}#add{width:auto;float:right}aside h2{display:inline-block;margin-top:8px}}
 @media(max-width:720px){.workspace{grid-template-columns:1fr}header{gap:7px}header strong{font-size:16px}header #saved{width:100%}section{padding:15px}.top .flex{flex-basis:100%}#list button{max-width:125px}}
 [hidden]{display:none!important}#picture{background-repeat:no-repeat}a{color:#5636bb}</style>
-<header hidden><b aria-hidden="true">✦</b><strong class="flex">Sentence Adventure CMS</strong><span id="saved"></span><button id="play">▷ 試玩</button><button class="primary" id="export">↓ 匯出遊戲</button></header>
-<main><div id="loading" role="status">正在讀取 Sentence Adventure…</div><div id="editor" hidden><div class="row top"><input class="flex" id="title" aria-label="遊戲名稱" placeholder="遊戲名稱" maxlength="70"><button id="new">＋ 新遊戲</button><button id="load">開啟草稿</button><button id="save">下載草稿</button></div>
+<header hidden><b aria-hidden="true">✦</b><strong class="flex">Sentence Adventure CMS</strong><span id="saved"></span><button id="play">▷ 試玩</button><button id="saveAs" hidden>另存 HTML…</button><button class="primary" id="export">↓ 下載 HTML</button></header>
+<main><div id="loading" role="status">正在讀取 Sentence Adventure…</div><div id="editor" hidden><div class="row top"><input class="flex" id="title" aria-label="遊戲名稱" placeholder="遊戲名稱" maxlength="70"><button id="new">＋ 新遊戲</button><button id="load">開啟 HTML 或草稿</button><button id="save">下載草稿</button></div>
 <div class="workspace"><aside><div class="row"><h2 class="flex">題目</h2><small id="count"></small></div><div id="list"></div><button id="add">＋ 新增題目</button></aside>
 <section><div class="row"><h2 class="flex" id="heading"></h2><button id="copy">複製</button></div>
 <label for="prompt">題目指示</label><input id="prompt" maxlength="160">
@@ -37,7 +37,7 @@ iframe{width:100%;height:540px;border:0;border-radius:15px;display:block;margin-
 <section><div class="row"><h2 class="flex">即時預覽</h2><div id="swatches" class="row"></div></div>
 <iframe id="preview" title="本題預覽" sandbox="allow-scripts"></iframe><div id="status" role="alert"></div></section></div><p><a href="./" target="_blank" rel="noopener">開啟公開遊戲 ↗</a>　<button id="original">還原網站題庫</button></p><small>草稿只儲存在這個瀏覽器。匯出 HTML 後可直接分發給學生。</small></div></main>
 <dialog><div class="row"><h2 class="flex">試玩遊戲</h2><button id="close">結束試玩</button></div><iframe title="試玩" id="full" sandbox="allow-scripts"></iframe></dialog>
-<input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="jsonFile" accept=".json" hidden>
+<input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="jsonFile" accept=".json,.html" hidden>
 <script>
 const byId=id=>document.getElementById(id)
 const themes=['#382978','#005d58','#883453']
@@ -55,7 +55,7 @@ function valid(data){
 }
 try{const data=JSON.parse(localStorage.getItem(key));if(valid(data))game=data}catch{}
 function persist(){
- try{localStorage.setItem(key,JSON.stringify(game));byId('saved').textContent='已儲存在此瀏覽器'}
+ try{localStorage.setItem(key,JSON.stringify(game));byId('saved').textContent='草稿已暫存'}
  catch{byId('saved').textContent='未能自動儲存，請下載草稿'}
 }
 function issue(q){
@@ -68,7 +68,7 @@ function issue(q){
 }
 function html(data,preview=false){
  const rows=data.questions.map(q=>[String(q.alt||'Picture'),q.answer.trim().replace(/\s+/g,' '),q.hint,q.verb||'',q.sprite,q.image,q.prompt])
- const pack=JSON.stringify({rows,title:data.title}).replaceAll('<','\\u003c')
+ const pack=JSON.stringify({rows,title:data.title,theme:data.theme}).replaceAll('<','\\u003c')
  const theme=['','#005d58','#883453'][data.theme]
  const rules='body:has(#ans){overflow-y:auto}main:has(#ans){height:auto;min-height:calc(96dvh - 48px);padding-bottom:12px}main .panel:has(#ans){height:auto;min-height:min(680px,82dvh);padding:12px;gap:12px}#ans{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}.slot button{overflow-wrap:anywhere;height:auto}.slot{grid-template-rows:20px auto}.panel h2,h1{overflow-wrap:anywhere;max-width:100%}.tile{max-width:100%;overflow-wrap:anywhere}'+(theme?'body{background:radial-gradient(ellipse at bottom,#eab484,'+theme+' 57%,#101632)}':'')
  return source.replace(questionBlock,()=> 'const lesson='+pack+',qs=lesson.rows;<\/script>')
@@ -187,10 +187,24 @@ byId('imageFile').onchange=async e=>{
   edit()
  }catch{alert('圖片無法開啟，請選擇 PNG 或 JPG。')}
 }
+function fileName(ext){
+ const name=game.title.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g,'-').replace(/\.(html|json)$/i,'')
+ return (name||'Sentence Adventure')+'.'+ext
+}
+function readProject(text){
+ if(text.trimStart().startsWith('{'))return JSON.parse(text)
+ const match=text.match(/<script>const lesson=(\{.*?\}),qs=lesson\.rows;<\/script>/s)
+ if(!match)throw Error('Invalid game')
+ const data=JSON.parse(match[1])
+ const questions=data.rows.map(([alt,answer,hint,verb,sprite,image,prompt])=>({
+  ...blank(),alt,answer,hint,verb,sprite,image,prompt
+ }))
+ return {title:data.title,theme:data.theme??0,questions}
+}
 function download(content,ext,type){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([content],{type}))
- a.download=(game.title.trim()||'Game')+'.'+ext
+ a.download=fileName(ext)
  document.body.append(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -205,10 +219,10 @@ byId('jsonFile').onchange=async e=>{
  e.target.value=''
  if(!file)return
  try{
-  const data=JSON.parse(await file.text())
+  const data=readProject(await file.text())
   if(!valid(data))throw Error()
   replaceGame(data)
- }catch{alert('請選擇由此編輯器下載的 JSON 草稿。')}
+ }catch{alert('請選擇由此編輯器匯出的 HTML 遊戲或 JSON 草稿。')}
 }
 byId('new').onclick=()=>replaceGame({title:'新遊戲',theme:0,questions:[blank()]})
 function ready(){
@@ -223,7 +237,28 @@ byId('play').onclick=()=>{
  byId('full').srcdoc=html(game);dialog.showModal()
 }
 byId('close').onclick=()=>dialog.close()
-byId('export').onclick=()=>{if(ready())download(html(game),'html','text/html')}
+byId('export').onclick=()=>{
+ if(!ready())return
+ download(html(game),'html','text/html;charset=utf-8')
+ byId('saved').textContent='已要求下載 '+fileName('html')
+}
+byId('saveAs').hidden=typeof window.showSaveFilePicker!=='function'
+byId('saveAs').onclick=async()=>{
+ if(!ready())return
+ const page=html(game)
+ try{
+  const handle=await window.showSaveFilePicker({
+   suggestedName:fileName('html'),
+   types:[{description:'HTML 遊戲',accept:{'text/html':['.html']}}]
+  })
+  const writer=await handle.createWritable()
+  await writer.write(page)
+  await writer.close()
+  byId('saved').textContent='已儲存 '+handle.name
+ }catch(error){
+  if(error.name!=='AbortError')alert('無法寫入檔案，請改用「下載 HTML」。')
+ }
+}
 byId('loading').hidden=true
 document.querySelector('header').hidden=false
 byId('editor').hidden=false
