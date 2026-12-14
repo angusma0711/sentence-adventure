@@ -1,0 +1,233 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentence Adventure CMS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f3;color:#202b37;font:15px/1.55 system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #dadde2;border-radius:10px;padding:10px 13px;background:white}
+button{cursor:pointer;font-weight:650}button:hover{filter:brightness(.95)}button:disabled{opacity:.45;cursor:default}
+header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:white;border-bottom:1px solid #dedfe4;padding:16px 4vw}
+strong{font-size:19px;letter-spacing:-.6px}header b{color:white;background:#694adb;border-radius:11px;padding:3px 9px;font-size:21px}
+.primary{background:#6343d9;color:white;border-color:#6343d9}
+main{max-width:1390px;margin:auto;padding:24px 4vw}section,aside{background:white;border:1px solid #e3e4e6;border-radius:18px;padding:20px;min-width:0}
+.workspace{display:grid;grid-template-columns:210px minmax(280px,1fr) minmax(340px,1.27fr);gap:16px;align-items:start}
+.flex{flex:1;min-width:0}#title{font-size:26px;font-weight:750;background:transparent;border:1px solid transparent;padding:4px 0;min-width:180px}#title:hover{border-color:#ccc}
+.top{margin-bottom:20px}h2{font-size:17px;margin:0}label{display:block;margin:17px 0 6px;font-weight:600;font-size:14px}
+input,textarea,select{width:100%;min-width:0}textarea{resize:vertical}small,#saved{color:#677380;font-size:13px}
+#list button{display:flex;align-items:center;width:100%;gap:10px;border-color:transparent;text-align:left;margin:6px 0;padding:10px;font-size:14px}
+#list span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#list b{color:#7860cc}
+#list .active{background:#f0ecff;border-color:#cbbffd;color:#5432bc}
+#add{width:100%;color:#6244ce;border:1px dashed #ae9ee9}#list{max-height:56vh;overflow:auto;margin:12px 0}
+#picture{height:104px;width:104px;border-radius:14px;background:#f4f4f7 center/contain no-repeat}
+#swatches button{height:31px;width:31px;padding:0;border:3px solid white;box-shadow:0 0 0 1px #ddd}
+#swatches .chosen{box-shadow:0 0 0 2px #202b37}
+#controls{border-top:1px solid #eee;padding-top:16px;margin-top:22px}
+#controls button{padding:7px 10px}#remove{color:#a4354b;margin-left:auto}
+iframe{width:100%;height:540px;border:0;border-radius:15px;display:block;margin-top:15px}
+#status{color:#a33131;margin:6px 0}dialog{padding:12px;border:none;border-radius:20px;width:min(900px,96vw)}dialog iframe{height:77dvh}dialog::backdrop{background:#171a35aa}
+@media(max-width:1050px){.workspace{grid-template-columns:1fr 1fr}aside{grid-column:1/-1;padding:12px}#list{display:flex;overflow:auto;margin:0;gap:5px}#list button{max-width:155px;flex-shrink:0}#add{width:auto;float:right}aside h2{display:inline-block;margin-top:8px}}
+@media(max-width:720px){.workspace{grid-template-columns:1fr}header{gap:7px}header strong{font-size:16px}header #saved{width:100%}section{padding:15px}.top .flex{flex-basis:100%}#list button{max-width:125px}}
+[hidden]{display:none!important}#picture{background-repeat:no-repeat}a{color:#5636bb}</style>
+<header hidden><b aria-hidden="true">✦</b><strong class="flex">Sentence Adventure CMS</strong><span id="saved"></span><button id="play">▷ 試玩</button><button class="primary" id="export">↓ 匯出遊戲</button></header>
+<main><div id="loading" role="status">正在讀取 Sentence Adventure…</div><div id="editor" hidden><div class="row top"><input class="flex" id="title" aria-label="遊戲名稱" placeholder="遊戲名稱" maxlength="70"><button id="new">＋ 新遊戲</button><button id="load">開啟草稿</button><button id="save">下載草稿</button></div>
+<div class="workspace"><aside><div class="row"><h2 class="flex">題目</h2><small id="count"></small></div><div id="list"></div><button id="add">＋ 新增題目</button></aside>
+<section><div class="row"><h2 class="flex" id="heading"></h2><button id="copy">複製</button></div>
+<label for="prompt">題目指示</label><input id="prompt" maxlength="160">
+<label>題目圖片</label><div class="row"><div id="picture"></div><div class="flex"><button id="upload">上載圖片</button> <button id="clear">移除</button></div></div>
+<div id="sentence"><label for="answer">正確句子</label><textarea rows="2" id="answer" placeholder="She reads a book"></textarea><small>以空格分隔單詞，系統會自動打亂次序。</small></div>
+<label for="verb">動作詞（練習提示）</label><input id="verb" maxlength="50"><label for="hint">答錯提示（選填）</label><input id="hint" maxlength="160">
+<div class="row" id="controls"><button id="up">↑ 上移</button><button id="down">↓ 下移</button><button id="remove">刪題</button></div></section>
+<section><div class="row"><h2 class="flex">即時預覽</h2><div id="swatches" class="row"></div></div>
+<iframe id="preview" title="本題預覽" sandbox="allow-scripts"></iframe><div id="status" role="alert"></div></section></div><p><a href="./" target="_blank" rel="noopener">開啟公開遊戲 ↗</a>　<button id="original">還原網站題庫</button></p><small>草稿只儲存在這個瀏覽器。匯出 HTML 後可直接分發給學生。</small></div></main>
+<dialog><div class="row"><h2 class="flex">試玩遊戲</h2><button id="close">結束試玩</button></div><iframe title="試玩" id="full" sandbox="allow-scripts"></iframe></dialog>
+<input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="jsonFile" accept=".json" hidden>
+<script>
+const byId=id=>document.getElementById(id)
+const themes=['#382978','#005d58','#883453']
+const blank=()=>({type:'order',prompt:'Put the words in order.',answer:'',verb:'',choices:['','',''],correct:0,hint:'',image:''})
+async function boot(source){
+const questionBlock=/const qs=(\[[\s\S]*?\])\s*<\/script>/
+const original=JSON.parse(source.match(questionBlock)[1])
+const sheet=source.match(/background-image:url\((data:image\/jpeg;base64,[^)]+)\)/)[1]
+const sample=()=>({title:'Sentence Adventure',theme:0,questions:original.map(([alt,answer,hint,verb],sprite)=>({...blank(),answer,hint,verb,alt,sprite}))})
+let game=sample(), index=0
+const current=()=>game.questions[index]
+const key='sentence-adventure-cms-1'
+function valid(data){
+ return data && typeof data.title==='string' && Number.isInteger(data.theme) && !!themes[data.theme] && Array.isArray(data.questions) && data.questions.length>0 && data.questions.every(q=>q&&q.type==='order' && (q.verb==null||typeof q.verb==='string') && (q.sprite==null || (Number.isInteger(q.sprite)&&q.sprite>=0&&q.sprite<original.length))&&['prompt','answer','hint','image'].every(k=>typeof q[k]==='string')&&(!q.image||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(q.image))&&Array.isArray(q.choices)&&q.choices.length===3&&q.choices.every(c=>typeof c==='string')&&Number.isInteger(q.correct)&&q.correct>=0&&q.correct<3)
+}
+try{const data=JSON.parse(localStorage.getItem(key));if(valid(data))game=data}catch{}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify(game));byId('saved').textContent='已儲存在此瀏覽器'}
+ catch{byId('saved').textContent='未能自動儲存，請下載草稿'}
+}
+function issue(q){
+ if(!q.prompt.trim())return '請輸入題目指示'
+ const words=q.answer.trim().split(/\s+/)
+ if(words.length<2)return '請輸入至少兩個以空格分隔的詞'
+ if(words.length>12)return '每句最多 12 個詞'
+ if(typeof q.verb==='string' && q.verb && !q.answer.toLowerCase().includes(q.verb.trim().toLowerCase()))return '請更新或清除動作詞'
+ return ''
+}
+function html(data,preview=false){
+ const rows=data.questions.map(q=>[String(q.alt||'Picture'),q.answer.trim().replace(/\s+/g,' '),q.hint,q.verb||'',q.sprite,q.image,q.prompt])
+ const pack=JSON.stringify({rows,title:data.title}).replaceAll('<','\\u003c')
+ const theme=['','#005d58','#883453'][data.theme]
+ const rules='body:has(#ans){overflow-y:auto}main:has(#ans){height:auto;min-height:calc(96dvh - 48px);padding-bottom:12px}main .panel:has(#ans){height:auto;min-height:min(680px,82dvh);padding:12px;gap:12px}#ans{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}.slot button{overflow-wrap:anywhere;height:auto}.slot{grid-template-rows:20px auto}.panel h2,h1{overflow-wrap:anywhere;max-width:100%}.tile{max-width:100%;overflow-wrap:anywhere}'+(theme?'body{background:radial-gradient(ellipse at bottom,#eab484,'+theme+' 57%,#101632)}':'')
+ return source.replace(questionBlock,()=> 'const lesson='+pack+',qs=lesson.rows;<\/script>')
+  .replace('</style>',()=>rules+'</style>')
+  .replace('function tile(index', 'function escapeWord(text){return text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(String.fromCharCode(34),"&quot;")}\nfunction tile(index')
+  .replace("'+label+'\">","'+escapeWord(label)+'\">")
+  .replace("'+words[index]+'","'+escapeWord(words[index])+'")
+  .replace(/<div class=question-art.*?<\/div>/,'<div class=question-art role=img></div>')
+  .replace(';render();actions()',`;
+ const item=qs[deck[num]]
+ $('.panel h2').textContent=item[6]
+ const picture=$('.question-art')
+ picture.setAttribute('aria-label',item[0])
+ if(item[5]){
+   picture.style.backgroundImage='url("'+item[5]+'")'
+   picture.style.backgroundSize='contain'
+   picture.style.backgroundRepeat='no-repeat'
+   picture.style.backgroundPosition='center'
+ }else if(item[4]!=null){
+   picture.style.backgroundPosition=(item[4]%5)*25+'% '+Math.floor(item[4]/5)*100+'%'
+ }else picture.hidden=true
+ render();actions()`)
+  .replace("if(bank.every((v,i)=>v===i))bank.reverse()", "if(bank.every((v,i)=>words[v]===words[i]))bank.push(bank.shift())")
+  .replace('function home(){','function home(){document.title=lesson.title;')
+  .replace("'big')}","'big');if(lesson.title!=='Sentence Adventure')$('h1').textContent=lesson.title}")
+  .replace("speak('Put the words in order.')","speak(qs[deck[num]][6])")
+  .replace("Find the action “'+q[3]+'”.","'+(q[3]?'Find the action “'+q[3]+'”.':'')+'")
+  .replace('ans.every((v,i)=>v===i)','ans.every((v,i)=>words[v]===words[i])')
+  .replace('pct=score*10','pct=Math.round(score*100/deck.length)')
+  .replace("+' / 10</h2>'","+' / '+deck.length+'</h2>'")
+  .replace(/\nhome\(\)\s*<\/script>/,preview?'\nsound=false;start(false)<\/script>':'\nhome()<\/script>')
+}
+function refresh(){
+ const q=current()
+ game.questions.forEach((item,i)=>{
+  const name=item.answer
+  byId('list').children[i].lastChild.textContent=name.trim()||'未命名'
+ })
+ const error=issue(q)
+ byId('status').textContent=error
+ byId('preview').srcdoc=error?'':html({...game,questions:[q]},true)
+ persist()
+}
+function edit(){
+ const q=current()
+ byId('title').value=game.title
+ byId('heading').textContent='第 '+(index+1)+' 題'
+ byId('count').textContent=game.questions.length+' 題'
+ byId('list').replaceChildren()
+ game.questions.forEach((item,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML='<b>'+String(i+1).padStart(2,'0')+'</b><span></span>'
+  b.className=index===i?'active':''
+  b.onclick=()=>{index=i;edit()}
+  byId('list').append(b)
+ })
+ byId('list').children[index].scrollIntoView({block:'nearest',inline:'nearest'})
+ for(const id of ['verb','prompt','answer','hint'])byId(id).value=q[id]||''
+ const picture=byId('picture')
+ const sprite=!q.image && q.sprite!=null
+ picture.style.backgroundImage=sprite?'url('+sheet+')':q.image?'url('+q.image+')':'none'
+ picture.style.backgroundSize=sprite?'500% 200%':'contain'
+ picture.style.backgroundPosition=sprite?(q.sprite%5)*25+'% '+Math.floor(q.sprite/5)*100+'%':'center'
+ byId('clear').disabled=!sprite&&!q.image
+ byId('up').disabled=index===0
+ byId('down').disabled=index===game.questions.length-1
+ byId('remove').disabled=game.questions.length===1
+ byId('swatches').replaceChildren()
+ themes.forEach((color,i)=>{
+  const b=document.createElement('button')
+  b.style.background=color;b.title=['星空紫','海洋綠','莓果紅'][i]
+  b.className=game.theme===i?'chosen':''
+  b.onclick=()=>{game.theme=i;edit()}
+  byId('swatches').append(b)
+ })
+ refresh()
+}
+byId('title').oninput=e=>{game.title=e.target.value;refresh()}
+for(const id of ['verb','prompt','answer','hint'])byId(id).oninput=e=>{current()[id]=e.target.value;refresh()}
+byId('original').onclick=()=>replaceGame(sample())
+function insert(q){game.questions.splice(index+1,0,q);index++;edit()}
+byId('copy').onclick=()=>insert(structuredClone(current()))
+byId('add').onclick=()=>insert(blank())
+function shift(delta){
+ const questions=game.questions
+ const item=questions.splice(index,1)[0]
+ index+=delta
+ questions.splice(index,0,item)
+ edit()
+}
+byId('up').onclick=()=>shift(-1)
+byId('down').onclick=()=>shift(1)
+byId('remove').onclick=()=>{
+ if(!confirm('刪除這一題？'))return
+ game.questions.splice(index,1)
+ index=Math.min(index,game.questions.length-1)
+ edit()
+}
+byId('clear').onclick=()=>{current().image='';current().sprite=null;edit()}
+byId('upload').onclick=()=>byId('imageFile').click()
+byId('imageFile').onchange=async e=>{
+ const file=e.target.files[0],q=current()
+ if(!file)return
+ e.target.value=''
+ try{
+  const img=await createImageBitmap(file)
+  const scale=Math.min(1,840/Math.max(img.width,img.height))
+  const canvas=document.createElement('canvas')
+  canvas.width=Math.max(1,Math.round(img.width*scale))
+  canvas.height=Math.max(1,Math.round(img.height*scale))
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  img.close()
+  q.alt='Picture';q.sprite=null;q.image=canvas.toDataURL('image/jpeg',.85)
+  edit()
+ }catch{alert('圖片無法開啟，請選擇 PNG 或 JPG。')}
+}
+function download(content,ext,type){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([content],{type}))
+ a.download=(game.title.trim()||'Game')+'.'+ext
+ document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+byId('save').onclick=()=>download(JSON.stringify(game),'json','application/json')
+byId('load').onclick=()=>byId('jsonFile').click()
+function replaceGame(data){
+ if(!confirm('將取代目前草稿。若要保留，請先取消並下載草稿。'))return
+ game=data;index=0;edit()
+}
+byId('jsonFile').onchange=async e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ try{
+  const data=JSON.parse(await file.text())
+  if(!valid(data))throw Error()
+  replaceGame(data)
+ }catch{alert('請選擇由此編輯器下載的 JSON 草稿。')}
+}
+byId('new').onclick=()=>replaceGame({title:'新遊戲',theme:0,questions:[blank()]})
+function ready(){
+ if(!game.title.trim()){byId('title').focus();alert('請輸入遊戲名稱');return false}
+ const bad=game.questions.findIndex(issue)
+ if(bad<0)return true
+ index=bad;edit();alert('第 '+(index+1)+' 題：'+issue(current()));return false
+}
+const dialog=document.querySelector('dialog')
+byId('play').onclick=()=>{
+ if(!ready())return
+ byId('full').srcdoc=html(game);dialog.showModal()
+}
+byId('close').onclick=()=>dialog.close()
+byId('export').onclick=()=>{if(ready())download(html(game),'html','text/html')}
+byId('loading').hidden=true
+document.querySelector('header').hidden=false
+byId('editor').hidden=false
+edit()
+}
+fetch('./index.html',{cache:'no-store'}).then(r=>r.text()).then(boot).catch(()=>{byId('loading').textContent='無法讀取遊戲，請重新載入頁面。'})
+</script></html>
